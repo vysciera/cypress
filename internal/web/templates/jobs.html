@@ -1,0 +1,24 @@
+{{define "content"}}
+<h1>jobs</h1>
+{{template "jobtable" .Data}}
+{{end}}
+{{define "jobtable"}}
+{{if .}}
+<table>
+  <thead><tr><th>job</th><th>kind</th><th>app</th><th>status</th><th>stage</th><th>message</th><th>queued</th></tr></thead>
+  <tbody>
+  {{range .}}
+  <tr>
+    <td><a href="/jobs/{{.ID}}">{{short .ID}}</a></td>
+    <td>{{.Kind}}</td>
+    <td>{{with .AppID}}<a href="/applications/{{.}}">{{short .}}</a>{{end}}</td>
+    <td><span class="state {{.Status}}">{{.Status}}</span></td>
+    <td>{{.Stage}}</td>
+    <td class="message">{{if .Error}}{{.Error}}{{else}}{{.Message}}{{end}}</td>
+    <td title="{{when .CreatedAt}}">{{ago .CreatedAt}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}<p class="muted">No jobs.</p>{{end}}
+{{end}}

@@ -1,0 +1,13 @@
+{{define "content"}}
+<section class="narrow">
+<h1>sign in</h1>
+<form method="post" action="/login" class="stack">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <input type="hidden" name="next" value="{{.Data.Next}}">
+  <label>username <input name="username" value="{{.Data.Username}}" autocomplete="username" required autofocus></label>
+  <label>password <input name="password" type="password" autocomplete="current-password" required></label>
+  <button>sign in</button>
+</form>
+<p class="muted"><a href="/reset">forgot the password?</a></p>
+</section>
+{{end}}

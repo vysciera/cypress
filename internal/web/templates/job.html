@@ -1,0 +1,21 @@
+{{define "content"}}
+{{with .Data}}{{$j := .Job}}
+<div class="bar">
+  <h1>{{$j.Kind}} <span class="state {{$j.Status}}" id="job-status">{{$j.Status}}</span></h1>
+  {{if $j.AppID}}<a href="/applications/{{$j.AppID}}">back to the application</a>{{end}}
+</div>
+<dl class="facts">
+  <dt>job</dt><dd><code>{{$j.ID}}</code></dd>
+  <dt>stage</dt><dd id="job-stage">{{$j.Stage}}</dd>
+  <dt>message</dt><dd id="job-message">{{if $j.Error}}{{$j.Error}}{{else}}{{$j.Message}}{{end}}</dd>
+  <dt>queued</dt><dd>{{when $j.CreatedAt}}</dd>
+  {{with $j.FinishedAt}}<dt>finished</dt><dd>{{when .}}</dd>{{end}}
+</dl>
+{{if $j.Active}}
+<form method="post" action="/jobs/{{$j.ID}}/cancel"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger">cancel</button></form>
+{{end}}
+<h2>events</h2>
+<pre class="events" id="events" data-job="{{$j.ID}}" data-active="{{$j.Active}}">{{range .Events}}<span class="{{.Level}}" data-id="{{.ID}}">[{{.Stage}}] {{.Message}}
+</span>{{end}}</pre>
+{{end}}
+{{end}}

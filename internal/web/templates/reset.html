@@ -1,0 +1,14 @@
+{{define "content"}}
+<section class="narrow">
+<h1>reset password</h1>
+<p class="muted">Use the recovery key you saved at setup. It will be replaced with a new one.</p>
+<form method="post" action="/reset" class="stack">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>username <input name="username" value="{{.Data.Username}}" required></label>
+  <label>recovery key <input name="recovery_key" autocomplete="off" required></label>
+  <label>new password <input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+  <label>new password again <input name="password_confirmation" type="password" autocomplete="new-password" minlength="12" required></label>
+  <button>reset</button>
+</form>
+</section>
+{{end}}

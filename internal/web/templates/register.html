@@ -1,0 +1,18 @@
+{{define "content"}}
+<section class="narrow">
+<h1>set up cypress</h1>
+{{if .Data.SetupClosed}}
+<p>Setup is closed: start Cypress with <code>CYPRESS_SETUP_TOKEN</code> set to create the owner account.</p>
+{{else}}
+<p class="muted">Create the owner account. The setup token was printed by the installer.</p>
+<form method="post" action="/register" class="stack">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>setup token <input name="setup_token" type="password" required autofocus></label>
+  <label>username <input name="username" value="{{.Data.Username}}" autocomplete="username" pattern="[A-Za-z0-9_]{3,32}" required></label>
+  <label>password <input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+  <label>password again <input name="password_confirmation" type="password" autocomplete="new-password" minlength="12" required></label>
+  <button>create owner</button>
+</form>
+{{end}}
+</section>
+{{end}}

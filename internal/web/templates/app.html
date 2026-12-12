@@ -1,0 +1,280 @@
+{{define "content"}}
+{{with .Data}}{{$id := .ID}}{{$csrf := $.CSRF}}{{$s := .Spec}}{{$svc := .Service}}
+<div class="bar">
+  <h1>{{$s.Name}} {{with $s.Slug}}<span class="muted">{{.}}</span>{{end}}</h1>
+  <div class="row">
+    {{if eq $s.Desired "running"}}
+    <form method="post" action="/applications/{{$id}}/state"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="desired" value="stopped"><button class="secondary">stop</button></form>
+    <form method="post" action="/applications/{{$id}}/restart"><input type="hidden" name="csrf" value="{{$csrf}}"><button class="secondary">restart</button></form>
+    {{else}}
+    <form method="post" action="/applications/{{$id}}/state"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="desired" value="running"><button>start</button></form>
+    {{end}}
+    <form method="post" action="/applications/{{$id}}/reconcile"><input type="hidden" name="csrf" value="{{$csrf}}"><button class="secondary" title="deploy the current revision again, even after a failure">reconcile</button></form>
+  </div>
+</div>
+{{with $s.Description}}<p>{{.}}</p>{{end}}
+
+{{with .ActiveJob}}
+<p class="flash busy" data-watch-job="{{.ID}}">{{.Kind}} is {{.Status}}: {{.Stage}} — <a href="/jobs/{{.ID}}">follow it</a></p>
+{{end}}
+
+<section>
+<h2>runtime</h2>
+{{with .Status}}
+<dl class="facts">
+  <dt>state</dt><dd><span class="state {{.State}}">{{.State}}</span>{{with .Health}} · {{.}}{{end}} <span class="muted">(wants {{.Desired}})</span></dd>
+  {{with .Error}}<dt>error</dt><dd class="err">{{.}}</dd>{{end}}
+  {{with .Revision}}<dt>revision</dt><dd>{{.}}</dd>{{end}}
+  {{with .Image}}<dt>image</dt><dd><code>{{.}}</code></dd>{{end}}
+  {{with .StartedAt}}<dt>started</dt><dd>{{.}}</dd>{{end}}
+  {{if .MemoryBytes}}<dt>usage</dt><dd>{{bytes .MemoryBytes}} · {{pct .CPUPercent}} CPU · {{.RestartCount}} restarts</dd>{{end}}
+  {{range .Warnings}}<dt>warning</dt><dd>{{.}}</dd>{{end}}
+</dl>
+{{else}}<p class="flash err">{{.StatusErr}}</p>{{end}}
+<p>
+  {{with $s.PrimaryDomain}}<a href="https://{{.}}" rel="noopener">open https://{{.}}</a> · {{end}}
+  <a href="/applications/{{$id}}/logs">logs</a>
+</p>
+</section>
+
+<section>
+<h2>jobs</h2>
+{{if .Jobs}}
+<table>
+  <thead><tr><th>job</th><th>kind</th><th>status</th><th>message</th><th>queued</th></tr></thead>
+  <tbody>{{range .Jobs}}
+  <tr><td><a href="/jobs/{{.ID}}">{{short .ID}}</a></td><td>{{.Kind}}</td><td><span class="state {{.Status}}">{{.Status}}</span></td><td class="message">{{if .Error}}{{.Error}}{{else}}{{.Message}}{{end}}</td><td title="{{when .CreatedAt}}">{{ago .CreatedAt}}</td></tr>
+  {{end}}</tbody>
+</table>
+{{else}}<p class="muted">No jobs yet.</p>{{end}}
+</section>
+
+<section>
+<h2>domains</h2>
+<table>
+  <tbody>
+  {{range $s.Domains}}
+  <tr>
+    <td>{{if .Enabled}}<a href="https://{{.Hostname}}" rel="noopener">{{.Hostname}}</a>{{else}}<s>{{.Hostname}}</s>{{end}}{{if .Primary}} <span class="tag">primary</span>{{end}}</td>
+    <td class="actions">
+      {{if not .Primary}}<form method="post" action="/applications/{{$id}}/domains/primary"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="hostname" value="{{.Hostname}}"><button class="link">make primary</button></form>{{end}}
+      <form method="post" action="/applications/{{$id}}/domains/toggle"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="hostname" value="{{.Hostname}}"><button class="link">{{if .Enabled}}disable{{else}}enable{{end}}</button></form>
+      <form method="post" action="/applications/{{$id}}/domains/remove" data-confirm="Remove {{.Hostname}}?"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="hostname" value="{{.Hostname}}"><button class="link danger">remove</button></form>
+    </td>
+  </tr>
+  {{else}}<tr><td class="muted">No domains: the application is not routed.</td></tr>{{end}}
+  </tbody>
+</table>
+<form method="post" action="/applications/{{$id}}/domains/add" class="row">
+  <input type="hidden" name="csrf" value="{{$csrf}}">
+  <input name="hostname" placeholder="app.example.com" required>
+  <label class="inline"><input type="checkbox" name="primary" value="1"> primary</label>
+  <button>add domain</button>
+</form>
+</section>
+
+<section>
+<h2>releases</h2>
+<table>
+  <thead><tr><th>release</th><th>kind</th><th>version</th><th>source</th><th>added</th><th></th></tr></thead>
+  <tbody>
+  {{range .Releases}}
+  <tr>
+    <td><code>{{.ID}}</code>{{if eq .ID $s.Release}} <span class="tag">active</span>{{end}}{{with .Notes}}<br><span class="muted">{{.}}</span>{{end}}</td>
+    <td>{{.Kind}}</td>
+    <td>{{.Version}}</td>
+    <td>{{if .Image}}<code>{{.Image}}{{with .Digest}}@{{short .}}…{{end}}</code>{{else}}{{bytes .SizeBytes}} ZIP{{end}}</td>
+    <td title="{{when .CreatedAt}}">{{ago .CreatedAt}}</td>
+    <td class="actions">
+      {{if ne .ID $s.Release}}
+      <form method="post" action="/applications/{{$id}}/releases/activate"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="release" value="{{.ID}}"><button class="link">deploy</button></form>
+      <form method="post" action="/applications/{{$id}}/releases/delete" data-confirm="Delete this release?"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="release" value="{{.ID}}"><button class="link danger">delete</button></form>
+      {{end}}
+    </td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+<details>
+  <summary>add a release</summary>
+  {{if eq .Runtime "static"}}
+  <form method="post" action="/applications/{{$id}}/releases/upload" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf" value="{{$csrf}}">
+    <input type="hidden" name="kind" value="static">
+    <label>version <input name="version" maxlength="64"></label>
+    <label>notes <input name="notes" maxlength="2000"></label>
+    <label class="inline"><input type="checkbox" name="activate" value="1" checked> deploy it</label>
+    <label>ZIP with index.html <input type="file" name="file" accept=".zip,application/zip" required></label>
+    <button>upload</button>
+  </form>
+  {{else}}
+  <form method="post" action="/applications/{{$id}}/releases/image" class="stack">
+    <input type="hidden" name="csrf" value="{{$csrf}}">
+    <label>image <input name="image" placeholder="ghcr.io/you/app:1.1" required></label>
+    <label>digest (optional) <input name="digest" placeholder="sha256:…"></label>
+    <label>version <input name="version" maxlength="64"></label>
+    <label>notes <input name="notes" maxlength="2000"></label>
+    <label class="inline"><input type="checkbox" name="activate" value="1" checked> deploy it</label>
+    <button>add image release</button>
+  </form>
+  <form method="post" action="/applications/{{$id}}/releases/upload" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf" value="{{$csrf}}">
+    <input type="hidden" name="kind" value="source">
+    <label>version <input name="version" maxlength="64"></label>
+    <label>notes <input name="notes" maxlength="2000"></label>
+    <label class="inline"><input type="checkbox" name="activate" value="1" checked> build and deploy it</label>
+    <label>source ZIP with a Dockerfile <input type="file" name="file" accept=".zip,application/zip" required></label>
+    <button>upload source</button>
+  </form>
+  {{end}}
+</details>
+</section>
+
+{{if eq .Runtime "container"}}
+<section>
+<h2>environment</h2>
+<table>
+  <tbody>
+  {{range $svc.Env}}
+  <tr><td><code>{{.Name}}</code></td><td><code>{{.Value}}</code></td>
+    <td class="actions"><form method="post" action="/applications/{{$id}}/env/delete"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="name" value="{{.Name}}"><button class="link danger">remove</button></form></td></tr>
+  {{else}}<tr><td class="muted">No variables.</td></tr>{{end}}
+  </tbody>
+</table>
+<form method="post" action="/applications/{{$id}}/env/set" class="row">
+  <input type="hidden" name="csrf" value="{{$csrf}}">
+  <input name="name" placeholder="NAME" pattern="[A-Za-z_][A-Za-z0-9_]*" required>
+  <input name="value" placeholder="value">
+  <button>set</button>
+</form>
+<details>
+  <summary>import or export a .env file</summary>
+  <form method="post" action="/applications/{{$id}}/env/import" class="stack">
+    <input type="hidden" name="csrf" value="{{$csrf}}">
+    <textarea name="content" rows="6" placeholder="NAME=value"></textarea>
+    <label class="inline"><input type="checkbox" name="classify" value="1" checked> store secret-looking names (…TOKEN, …PASSWORD, …SECRET) as secrets</label>
+    <button>import</button>
+  </form>
+  <p><a href="/applications/{{$id}}/env.txt">download .env</a> (secret values are left out)</p>
+</details>
+
+<h3>secrets</h3>
+<p class="muted">Values are write-only and encrypted at rest. As a file: <code>/run/secrets/name</code> with <code>NAME_FILE</code> set. As env: plain <code>NAME</code>.</p>
+<table>
+  <tbody>
+  {{range .Secrets}}
+  <tr><td><code>{{.Name}}</code></td><td>{{.As}}</td><td title="{{when .UpdatedAt}}">set {{ago .UpdatedAt}}</td>
+    <td class="actions"><form method="post" action="/applications/{{$id}}/secrets/delete" data-confirm="Delete secret {{.Name}}?"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="name" value="{{.Name}}"><button class="link danger">delete</button></form></td></tr>
+  {{else}}<tr><td class="muted">No secrets.</td></tr>{{end}}
+  </tbody>
+</table>
+<form method="post" action="/applications/{{$id}}/secrets/set" class="row">
+  <input type="hidden" name="csrf" value="{{$csrf}}">
+  <input name="name" placeholder="NAME" pattern="[A-Z_][A-Z0-9_]*" required>
+  <input name="value" type="password" placeholder="value" autocomplete="off" required>
+  <select name="as"><option value="">keep (file if new)</option><option value="file">as a file</option><option value="env">as env</option></select>
+  <button>set</button>
+</form>
+</section>
+
+{{with .Storage}}
+<section>
+<h2>data</h2>
+<dl class="facts">
+  <dt>mounted at</dt><dd><code>{{.ContainerPath}}</code></dd>
+  <dt>on the host</dt><dd><code>{{.HostPath}}</code></dd>
+  <dt>size</dt><dd>{{bytes .DataBytes}} · snapshots {{bytes .SnapshotBytes}} (keeps {{.SnapshotRetention}})</dd>
+</dl>
+<table>
+  <tbody>
+  {{range .Snapshots}}
+  <tr><td><code>{{.ID}}</code></td><td>{{.Reason}}</td><td>{{with .Revision}}rev {{.}}{{end}}</td><td>{{bytes .SizeBytes}}</td><td title="{{when .CreatedAt}}">{{ago .CreatedAt}}</td>
+    <td class="actions"><form method="post" action="/applications/{{$id}}/restore" data-confirm="Replace the current data with this snapshot?"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="snapshot" value="{{.ID}}"><button class="link">restore</button></form></td></tr>
+  {{else}}<tr><td class="muted">No snapshots.</td></tr>{{end}}
+  </tbody>
+</table>
+<form method="post" action="/applications/{{$id}}/snapshot" class="row">
+  <input type="hidden" name="csrf" value="{{$csrf}}">
+  <input name="reason" placeholder="reason">
+  <button class="secondary">take a snapshot</button>
+</form>
+<details>
+  <summary>reset data…</summary>
+  <form method="post" action="/applications/{{$id}}/reset" class="stack">
+    <input type="hidden" name="csrf" value="{{$csrf}}">
+    <p>Empties the data directory. Releases, settings and secrets stay.</p>
+    <label class="inline"><input type="checkbox" name="snapshot_first" value="1" checked> take a recovery snapshot first</label>
+    <label>type <code>{{if $s.Slug}}{{$s.Slug}}{{else}}{{$s.Name}}{{end}}</code> to confirm <input name="confirm" required autocomplete="off"></label>
+    <button class="danger">reset data</button>
+  </form>
+</details>
+</section>
+{{end}}
+{{end}}
+
+<section>
+<h2>revisions</h2>
+<table>
+  <thead><tr><th>rev</th><th>release</th><th>state</th><th>saved</th><th></th></tr></thead>
+  <tbody>
+  {{range .Revisions}}
+  <tr>
+    <td>{{.Revision}}{{if eq .Revision $.Data.App.CurrentRevision}} <span class="tag">current</span>{{end}}</td>
+    <td><code>{{.Spec.Release}}</code></td>
+    <td>{{.Spec.Desired}}</td>
+    <td title="{{when .CreatedAt}}">{{ago .CreatedAt}}</td>
+    <td class="actions">{{if ne .Revision $.Data.App.CurrentRevision}}
+      <form method="post" action="/applications/{{$id}}/rollback" data-confirm="Go back to revision {{.Revision}}?"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="revision" value="{{.Revision}}">
+        <label class="inline"><input type="checkbox" name="restore_data" value="1" checked> with its data</label>
+        <button class="link">roll back</button></form>
+    {{end}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+</section>
+
+<section>
+<h2>settings</h2>
+<form method="post" action="/applications/{{$id}}/settings" class="stack wide">
+  <input type="hidden" name="csrf" value="{{$csrf}}">
+  <label>name <input name="name" value="{{$s.Name}}" required maxlength="100"></label>
+  <label>slug <input name="slug" value="{{$s.Slug}}" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="64"></label>
+  <label>description <textarea name="description" rows="2" maxlength="2000">{{$s.Description}}</textarea></label>
+  <label>visibility
+    <select name="visibility">
+      {{range $v := (list "public" "unlisted" "private")}}<option value="{{$v}}"{{if eq $v $s.Visibility}} selected{{end}}>{{$v}}</option>{{end}}
+    </select>
+  </label>
+  <label>health path <input name="health_path" value="{{with $s.Health}}{{.Path}}{{end}}" placeholder="/healthz"></label>
+  <label>health timeout (seconds) <input name="health_timeout" type="number" min="2" max="120" value="{{with $s.Health}}{{.TimeoutSeconds}}{{end}}"></label>
+  {{if eq .Runtime "container"}}<label>persistent path <input name="persistent_path" value="{{$svc.PersistentPath}}" required></label>{{end}}
+  <button>save settings</button>
+</form>
+</section>
+
+<section>
+<h2>clone</h2>
+<form method="post" action="/applications/{{$id}}/clone" class="stack wide">
+  <input type="hidden" name="csrf" value="{{$csrf}}">
+  <p class="muted">Same spec and release, new name and domain, empty data.</p>
+  <label>name <input name="name" value="{{$s.Name}} copy" required></label>
+  <label>slug <input name="slug" value="{{with $s.Slug}}{{.}}-copy{{end}}" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+  <label>domain <input name="domain" placeholder="copy.example.com"></label>
+  <label class="inline"><input type="checkbox" name="copy_secrets" value="1" checked> copy secrets</label>
+  <button class="secondary">clone</button>
+</form>
+</section>
+
+<section>
+<h2>remove</h2>
+<form method="post" action="/applications/{{$id}}/remove" class="stack wide">
+  <input type="hidden" name="csrf" value="{{$csrf}}">
+  <p>Stops and removes the containers and routes. Data and snapshots are kept on the host.</p>
+  <label>type <code>{{if $s.Slug}}{{$s.Slug}}{{else}}{{$s.Name}}{{end}}</code> to confirm <input name="confirm" required autocomplete="off"></label>
+  <button class="danger">remove the application</button>
+</form>
+</section>
+<p class="muted">id <code>{{$id}}</code> · revision {{.App.CurrentRevision}}</p>
+{{end}}
+{{end}}

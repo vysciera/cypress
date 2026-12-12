@@ -1,0 +1,27 @@
+{{define "content"}}
+<h1>new application</h1>
+<form method="post" action="/applications" enctype="multipart/form-data" class="stack wide">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>name <input name="name" required maxlength="100" autofocus></label>
+  <label>slug <input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="flowerpress" maxlength="64"></label>
+  <label>description <textarea name="description" rows="2" maxlength="2000"></textarea></label>
+  <label>domain <input name="domain" placeholder="press.example.com"></label>
+  {{with .Data.Management}}<p class="muted">Not {{.}} or anything under it: that is this interface.</p>{{end}}
+  <fieldset>
+    <legend>what it runs</legend>
+    <label class="inline"><input type="radio" name="kind" value="image" checked> a container image</label>
+    <label class="inline"><input type="radio" name="kind" value="static"> a static site (ZIP with index.html)</label>
+    <label class="inline"><input type="radio" name="kind" value="source"> source to build (ZIP with a Dockerfile)</label>
+    <label>image <input name="image" placeholder="ghcr.io/you/app:1.0"></label>
+    <label>digest (optional) <input name="digest" placeholder="sha256:…"></label>
+    <label>version <input name="version" placeholder="1.0" maxlength="64"></label>
+    <label>notes <input name="notes" maxlength="2000"></label>
+  </fieldset>
+  <label>persistent path (containers) <input name="persistent_path" value="/data"></label>
+  <label>health path <input name="health_path" placeholder="/healthz (static sites use / when blank)"></label>
+  <label class="inline"><input type="checkbox" name="start" value="1" checked> start it now</label>
+  <label>ZIP file (static or source) <input type="file" name="file" accept=".zip,application/zip"></label>
+  <button>create</button>
+</form>
+<p class="muted">Containers listen on port 8080. Images from private GHCR repositories use the host's credentials.</p>
+{{end}}

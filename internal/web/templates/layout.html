@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.Title}} · cypress</title>
+<link rel="icon" href="/static/favicon.jpg" type="image/jpeg">
+<link rel="alternate icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/dashboard"><img src="/static/favicon.jpg" alt="">cypress</a>
+  {{if .Owner}}
+  <nav>
+    <a href="/dashboard">applications</a>
+    <a href="/jobs">jobs</a>
+    <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="link">sign out ({{.Owner}})</button></form>
+  </nav>
+  {{end}}
+</header>
+<main>
+  {{with .Msg}}<p class="flash ok">{{.}}</p>{{end}}
+  {{with .Err}}<p class="flash err">{{.}}</p>{{end}}
+  {{block "content" .}}{{end}}
+</main>
+</body>
+</html>

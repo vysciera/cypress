@@ -1,0 +1,58 @@
+:root { --ink: #111; --muted: #777; --line: #e3e3e3; --ok: #1d6b35; --err: #a11; --busy: #8a5a00; --bg: #fff; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace; color: var(--ink); background: var(--bg); }
+a { color: inherit; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; border-bottom: 1px solid var(--line); }
+header nav { display: flex; gap: 18px; align-items: center; }
+.brand { display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 600; }
+.brand img { width: 22px; height: 22px; object-fit: cover; border-radius: 4px; }
+main { max-width: 1040px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 22px; margin: 0 0 12px; }
+h2 { font-size: 16px; margin: 28px 0 10px; text-transform: lowercase; }
+h3 { font-size: 15px; margin: 20px 0 8px; }
+section { border-top: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--muted); font-size: 13px; }
+td.actions { white-space: nowrap; text-align: right; }
+td.actions form, .row form { display: inline-block; }
+td.message { max-width: 360px; overflow-wrap: anywhere; }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.stack { display: grid; gap: 10px; max-width: 420px; margin: 10px 0; }
+.stack.wide { max-width: 620px; }
+.narrow { max-width: 420px; margin: 40px auto; }
+label { display: grid; gap: 4px; font-size: 13px; color: #333; }
+label.inline { display: flex; gap: 6px; align-items: center; }
+input, select, textarea { font: inherit; padding: 6px 8px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
+textarea { resize: vertical; }
+fieldset { border: 1px solid var(--line); border-radius: 6px; display: grid; gap: 8px; padding: 10px 12px; }
+button, .button { font: inherit; padding: 6px 14px; border: 1px solid var(--ink); border-radius: 4px; background: var(--ink); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+button.secondary { background: #fff; color: var(--ink); }
+button.danger { background: var(--err); border-color: var(--err); }
+button.link { background: none; border: none; color: var(--ink); padding: 0 4px; text-decoration: underline; }
+button.link.danger { color: var(--err); }
+details { margin: 10px 0; }
+summary { cursor: pointer; color: #333; }
+code { font-size: 13px; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+.err { color: var(--err); }
+.flash { padding: 8px 12px; border-radius: 4px; border: 1px solid; }
+.flash.ok { color: var(--ok); border-color: #b7dcc1; background: #f3faf5; }
+.flash.err { color: var(--err); border-color: #e8b4b4; background: #fdf4f4; }
+.flash.busy { color: var(--busy); border-color: #ead7a8; background: #fdf9ee; }
+.state { font-size: 13px; padding: 1px 6px; border-radius: 3px; background: #eee; }
+.state.running, .state.succeeded { background: #e2f3e7; color: var(--ok); }
+.state.failed, .state.exited, .state.dead { background: #f8e1e1; color: var(--err); }
+.state.queued { background: #f6efdc; color: var(--busy); }
+.tag { font-size: 12px; padding: 0 5px; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+pre.events { background: #fafafa; border: 1px solid var(--line); border-radius: 4px; padding: 12px; max-height: 70vh; overflow: auto; white-space: pre-wrap; font-size: 13px; }
+pre.events .error { color: var(--err); }
+pre.events .output { color: #444; }
+.key { font-size: 20px; letter-spacing: 1px; padding: 12px; border: 1px dashed var(--ink); text-align: center; }
+body.root { display: grid; place-items: center; min-height: 100vh; }
+.root-mark { display: grid; justify-items: center; gap: 12px; font: 16px "Courier New", Courier, monospace; }
+.root-mark img { display: block; width: auto; height: auto; max-width: 80vw; }

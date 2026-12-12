@@ -1,0 +1,8 @@
+{{define "content"}}
+<div class="bar">
+  <h1>logs</h1>
+  <a href="/applications/{{index .Data "ID"}}">back to the application</a>
+</div>
+<p class="muted">last {{index .Data "Tail"}} lines · <a href="?tail=2000">more</a></p>
+<pre class="events">{{index .Data "Logs"}}</pre>
+{{end}}
