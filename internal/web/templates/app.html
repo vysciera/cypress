@@ -253,6 +253,23 @@
 </form>
 </section>
 
+{{if eq .Runtime "container"}}
+<section>
+<h2>limits</h2>
+<form method="post" action="/applications/{{$id}}/limits" class="stack wide">
+  <input type="hidden" name="csrf" value="{{$csrf}}">
+  <p class="muted">Blank uses the host default. <code>/tmp</code> counts against memory.</p>
+  {{$l := $svc.Limits}}
+  <label>memory (MiB) <input name="memory_mb" type="number" min="64" max="65536" value="{{with $l}}{{with .MemoryMB}}{{.}}{{end}}{{end}}"></label>
+  <label>CPU (100 = one core) <input name="cpu_percent" type="number" min="10" max="6400" value="{{with $l}}{{with .CPUPercent}}{{.}}{{end}}{{end}}"></label>
+  <label>/tmp size (MiB) <input name="tmp_mb" type="number" min="1" max="16384" value="{{with $l}}{{with .TmpMB}}{{.}}{{end}}{{end}}"></label>
+  <label>stop timeout (seconds) <input name="stop_timeout_seconds" type="number" min="1" max="600" value="{{with $l}}{{with .StopTimeoutSeconds}}{{.}}{{end}}{{end}}"></label>
+  <label>left out of snapshots (one path per line, inside the data) <textarea name="snapshot_exclude" rows="3">{{join $svc.SnapshotExclude "\n"}}</textarea></label>
+  <button>save limits</button>
+</form>
+</section>
+{{end}}
+
 <section>
 <h2>clone</h2>
 <form method="post" action="/applications/{{$id}}/clone" class="stack wide">

@@ -338,3 +338,43 @@ func TestReadyReflectsDendrophylax(t *testing.T) {
 		t.Fatal("healthz or headers")
 	}
 }
+
+func TestLimitsAreSavedAndKeptByOtherEdits(t *testing.T) {
+	h := newHarness(t)
+	h.register()
+	seededApp(h)
+	h.fake.mu.Lock()
+	h.fake.releases["app1"] = []d.Release{{ID: "rel-0", AppID: "app1", Kind: "image"}}
+	h.fake.mu.Unlock()
+	_, loc := h.post("/applications/app1/limits", url.Values{
+		"memory_mb": {"1536"}, "cpu_percent": {"200"}, "tmp_mb": {""}, "stop_timeout_seconds": {"45"},
+		"snapshot_exclude": {"backups\n/tmp/\n\nbackups"},
+	}, "/applications/app1")
+	if strings.Contains(loc, "err=") {
+		t.Fatalf("limits: %s", loc)
+	}
+	service := h.fake.spec("app1").Services[0]
+	if service.Limits == nil || *service.Limits.MemoryMB != 1536 || *service.Limits.StopTimeoutSeconds != 45 || service.Limits.TmpMB != nil {
+		t.Fatalf("limits: %+v", service.Limits)
+	}
+	if strings.Join(service.SnapshotExclude, ",") != "backups,tmp" {
+		t.Fatalf("exclude: %v", service.SnapshotExclude)
+	}
+	_, body, _ := h.get("/applications/app1")
+	containsAll(t, body, `name="memory_mb" type="number" min="64" max="65536" value="1536"`, "backups\ntmp</textarea>")
+
+	// An unrelated edit keeps them.
+	h.post("/applications/app1/env/set", url.Values{"name": {"LEVEL"}, "value": {"3"}}, "/applications/app1")
+	if got := h.fake.spec("app1").Services[0]; got.Limits == nil || len(got.SnapshotExclude) != 2 {
+		t.Fatalf("limits lost on an env edit: %+v", got)
+	}
+
+	// Blank fields clear them.
+	h.post("/applications/app1/limits", url.Values{"memory_mb": {""}}, "/applications/app1")
+	if got := h.fake.spec("app1").Services[0]; got.Limits != nil || got.SnapshotExclude != nil {
+		t.Fatalf("not cleared: %+v", got)
+	}
+	if _, loc := h.post("/applications/app1/limits", url.Values{"memory_mb": {"lots"}}, "/applications/app1"); !strings.Contains(loc, "err=") {
+		t.Fatal("a bad number was accepted")
+	}
+}

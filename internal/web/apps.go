@@ -247,6 +247,7 @@ type action func(ctx context.Context, r *http.Request, id string) (string, error
 func (s *Server) appActions() map[string]http.HandlerFunc {
 	actions := map[string]action{
 		"settings":          s.saveSettings,
+		"limits":            s.saveLimits,
 		"state":             s.setState,
 		"remove":            s.remove,
 		"domains/add":       s.addDomain,
@@ -307,6 +308,41 @@ func (s *Server) saveSettings(ctx context.Context, r *http.Request, id string) (
 		if r.PostForm.Has("persistent_path") {
 			spec.Routed().PersistentPath = form(r, "persistent_path")
 		}
+		return nil
+	})
+}
+
+// saveLimits stores the container limits and snapshot exclusions. A blank
+// field means the host default.
+func (s *Server) saveLimits(ctx context.Context, r *http.Request, id string) (string, error) {
+	limits := &d.Limits{}
+	for field, target := range map[string]**int{
+		"memory_mb": &limits.MemoryMB, "cpu_percent": &limits.CPUPercent,
+		"tmp_mb": &limits.TmpMB, "stop_timeout_seconds": &limits.StopTimeoutSeconds,
+	} {
+		raw := form(r, field)
+		if raw == "" {
+			continue
+		}
+		value, err := strconv.Atoi(raw)
+		if err != nil || value <= 0 {
+			return "", fmt.Errorf("%s must be a positive whole number", strings.ReplaceAll(field, "_", " "))
+		}
+		*target = &value
+	}
+	if limits.Empty() {
+		limits = nil
+	}
+	var exclude []string
+	for _, line := range strings.Split(r.PostFormValue("snapshot_exclude"), "\n") {
+		if path := strings.Trim(strings.TrimSpace(line), "/"); path != "" && !contains(exclude, path) {
+			exclude = append(exclude, path)
+		}
+	}
+	return "limits saved", s.editSpec(ctx, id, func(spec *d.Spec) error {
+		service := spec.Routed()
+		service.Limits = limits
+		service.SnapshotExclude = exclude
 		return nil
 	})
 }

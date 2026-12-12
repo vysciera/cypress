@@ -38,6 +38,21 @@ type Service struct {
 	SecretEnv      []string `json:"secret_env,omitempty"`
 	PersistentPath string   `json:"persistent_path,omitempty"`
 	Routed         bool     `json:"routed"`
+	// Limits overrides the host's container limits; nil uses the defaults.
+	Limits *Limits `json:"limits,omitempty"`
+	// SnapshotExclude lists data paths that snapshots skip and restores keep.
+	SnapshotExclude []string `json:"snapshot_exclude,omitempty"`
+}
+
+type Limits struct {
+	MemoryMB           *int `json:"memory_mb,omitempty"`
+	CPUPercent         *int `json:"cpu_percent,omitempty"`
+	TmpMB              *int `json:"tmp_mb,omitempty"`
+	StopTimeoutSeconds *int `json:"stop_timeout_seconds,omitempty"`
+}
+
+func (l *Limits) Empty() bool {
+	return l == nil || (l.MemoryMB == nil && l.CPUPercent == nil && l.TmpMB == nil && l.StopTimeoutSeconds == nil)
 }
 
 // Routed returns the routed service, creating it if the spec has none.
