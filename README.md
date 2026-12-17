@@ -23,6 +23,10 @@ is the source of truth, and Cypress talks to it over its Unix socket API.
   ZIP (with a Dockerfile). Start, stop, restart, reconcile and remove them.
 - Domains: add, remove, enable, disable and choose the primary. Domains under
   the management hostname are refused by Dendrophylax.
+- Showcase: one switch per application, off by default. `GET /api/showcase`
+  tells anyone the name, slug, address and status (`online`, `offline` or
+  `unknown`) of the showcased ones, and nothing else. Flowerpress reads it for
+  its application pages. Private applications are left out.
 - Environment: set and delete variables, and import a `.env` file. Values that
   look secret can be moved into secrets. Exports leave secret values out.
 - Secrets: encrypted at rest by Dendrophylax. Each one is mounted as a file

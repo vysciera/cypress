@@ -74,6 +74,14 @@
 </section>
 
 <section>
+<h2>showcase</h2>
+{{if $s.Showcase}}
+<p>Anyone can see its name, its address and whether it is running, at <a href="/api/showcase">/api/showcase</a>. A Flowerpress page shows them when its “application in Cypress” is <code>{{$s.Slug}}</code>.{{if eq $s.Visibility "private"}} <strong>It is left out while its visibility is private.</strong>{{end}}</p>
+{{else}}<p class="muted">Off: nobody but you can tell that it exists here. On, anyone can see its name, its address and whether it is running.</p>{{end}}
+<form method="post" action="/applications/{{$id}}/showcase" class="row"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="showcase" value="{{if $s.Showcase}}false{{else}}true{{end}}"><button class="secondary">{{if $s.Showcase}}stop showcasing{{else}}showcase it{{end}}</button></form>
+</section>
+
+<section>
 <h2>releases</h2>
 <table>
   <thead><tr><th>release</th><th>kind</th><th>version</th><th>source</th><th>added</th><th></th></tr></thead>
@@ -247,7 +255,7 @@
     </select>
   </label>
   <label>health path <input name="health_path" value="{{with $s.Health}}{{.Path}}{{end}}" placeholder="/healthz"></label>
-  <label>health timeout (seconds) <input name="health_timeout" type="number" min="2" max="120" value="{{with $s.Health}}{{.TimeoutSeconds}}{{end}}"></label>
+  <label>health timeout (seconds) <input name="health_timeout" type="number" min="2" max="120" value="{{with $s.Health}}{{with .TimeoutSeconds}}{{.}}{{end}}{{end}}" placeholder="30"></label>
   {{if eq .Runtime "container"}}<label>persistent path <input name="persistent_path" value="{{$svc.PersistentPath}}" required></label>{{end}}
   <button>save settings</button>
 </form>

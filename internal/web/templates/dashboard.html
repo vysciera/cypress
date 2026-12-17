@@ -11,7 +11,7 @@
   <tbody>
   {{range .Apps}}{{$s := .Application.Spec}}
   <tr>
-    <td><a href="/applications/{{.Application.ID}}">{{$s.Name}}</a>{{with $s.Slug}} <span class="muted">{{.}}</span>{{end}}</td>
+    <td><a href="/applications/{{.Application.ID}}">{{$s.Name}}</a>{{with $s.Slug}} <span class="muted">{{.}}</span>{{end}}{{if $s.Showcase}} <span class="tag">showcased</span>{{end}}</td>
     <td>{{with $s.PrimaryDomain}}<a href="https://{{.}}" rel="noopener">{{.}}</a>{{else}}<span class="muted">none</span>{{end}}</td>
     <td>{{if .Status}}<span class="state {{.Status.State}}">{{.Status.State}}</span>{{else}}<span class="muted">wants {{$s.Desired}}</span>{{end}}</td>
     <td>{{if .Status}}{{.Status.Health}}{{end}}</td>

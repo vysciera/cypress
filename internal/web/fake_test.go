@@ -24,6 +24,9 @@ type fakeD struct {
 	releases map[string][]d.Release
 	uploads  map[string][]byte
 	puts     int
+	status   map[string]*d.RuntimeStatus
+	lists    int  // how often all applications were asked for
+	down     bool // the list fails
 	race     bool // someone else saves first on the next PUT
 	socket   string
 }
@@ -66,9 +69,14 @@ func (f *fakeD) mux() http.Handler {
 	m.HandleFunc("GET /v1/applications", func(w http.ResponseWriter, _ *http.Request) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
+		f.lists++
+		if f.down {
+			apiError(w, 503, "the database is at /srv/secret")
+			return
+		}
 		out := []d.AppEntry{}
-		for _, a := range f.apps {
-			out = append(out, d.AppEntry{Application: *a})
+		for id, a := range f.apps {
+			out = append(out, d.AppEntry{Application: *a, Status: f.status[id]})
 		}
 		writeJSON(w, 200, map[string]any{"applications": out})
 	})
@@ -113,7 +121,8 @@ func (f *fakeD) mux() http.Handler {
 		return func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, map[string]any{key: []any{}}) }
 	}
 	m.HandleFunc("GET /v1/applications/{id}/status", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, 200, d.RuntimeStatus{AppID: r.PathValue("id"), State: "running", Desired: "running"})
+		writeJSON(w, 200, d.RuntimeStatus{AppID: r.PathValue("id"), State: "running", Desired: "running", Health: "healthy", Revision: 1, Image: "app:1",
+			StartedAt: "2026-12-17T10:00:00Z", MemoryBytes: 12 << 20, CPUPercent: 1.5, RestartCount: 2, Warnings: []string{"a warning"}})
 	})
 	m.HandleFunc("GET /v1/applications/{id}/revisions", empty("revisions"))
 	m.HandleFunc("GET /v1/applications/{id}/jobs", empty("jobs"))

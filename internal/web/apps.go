@@ -248,6 +248,7 @@ func (s *Server) appActions() map[string]http.HandlerFunc {
 	actions := map[string]action{
 		"settings":          s.saveSettings,
 		"limits":            s.saveLimits,
+		"showcase":          s.setShowcase,
 		"state":             s.setState,
 		"remove":            s.remove,
 		"domains/add":       s.addDomain,

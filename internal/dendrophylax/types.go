@@ -9,6 +9,7 @@ type Spec struct {
 	Release     string       `json:"release,omitempty"`
 	Desired     string       `json:"desired"`
 	Visibility  string       `json:"visibility,omitempty"`
+	Showcase    bool         `json:"showcase,omitempty"`
 	Domains     []Domain     `json:"domains,omitempty"`
 	Health      *HealthCheck `json:"health,omitempty"`
 	Services    []Service    `json:"services"`
@@ -91,7 +92,7 @@ type RuntimeStatus struct {
 	Image        string   `json:"image,omitempty"`
 	StartedAt    string   `json:"started_at,omitempty"`
 	RestartCount int64    `json:"restart_count"`
-	MemoryBytes  uint64   `json:"memory_bytes,omitempty"`
+	MemoryBytes  int64    `json:"memory_bytes,omitempty"`
 	CPUPercent   float64  `json:"cpu_percent,omitempty"`
 	Error        string   `json:"error,omitempty"`
 	Warnings     []string `json:"warnings,omitempty"`

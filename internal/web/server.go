@@ -40,6 +40,7 @@ type Server struct {
 	recovery *auth.Limiter
 	register *auth.Limiter
 	mux      *http.ServeMux
+	showcase showcase
 }
 
 func New(cfg config.Config, owners *owner.Store, sessions *auth.Sessions, d *dendrophylax.Client, log *slog.Logger) (*Server, error) {
@@ -74,6 +75,8 @@ func (s *Server) routes() {
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
 	s.mux.HandleFunc("GET /api/readyz", s.ready)
+
+	s.mux.HandleFunc("GET /api/showcase", s.showcased)
 
 	s.mux.HandleFunc("GET /login", s.loginPage)
 	s.mux.HandleFunc("POST /login", s.csrf(s.loginSubmit))
